@@ -32,6 +32,17 @@ final class UpdaterTests: XCTestCase {
         XCTAssertThrowsError(try release.asset(named: "checksums.txt"))
     }
 
+    func testReleaseWithoutAssetsIsAwaitingPublishNotUntrusted() {
+        let url = URL(string: "https://github.com/chrisdmacrae/rexnotch/releases/download/v1/x")!
+        XCTAssertTrue(GitHubRelease(tag_name: "v1.0", draft: false, prerelease: false, assets: []).isAwaitingAssets)
+        XCTAssertTrue(GitHubRelease(tag_name: "v1.0", draft: false, prerelease: false, assets: [
+            .init(name: "rex-hud_linux_amd64.tar.gz", browser_download_url: url),
+        ]).isAwaitingAssets)
+        XCTAssertFalse(GitHubRelease(tag_name: "v1.0", draft: false, prerelease: false, assets: [
+            .init(name: "checksums.txt", browser_download_url: url),
+        ]).isAwaitingAssets)
+    }
+
     func testReleaseAssetFromRenamedRepository() throws {
         for repo in ["rexnotch", "rexamp"] {
             let release = GitHubRelease(tag_name: "v1.0", draft: false, prerelease: false, assets: [

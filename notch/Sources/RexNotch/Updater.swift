@@ -34,6 +34,12 @@ struct GitHubRelease: Decodable {
     /// release assets under the current name.
     static let repositoryPaths = ["/chrisdmacrae/rexnotch/", "/chrisdmacrae/rexamp/"]
 
+    /// A release created in GitHub's UI is visible before the Release workflow
+    /// attaches its assets; that's not an error, just not ready yet.
+    var isAwaitingAssets: Bool {
+        !assets.contains { $0.name == ReleaseInstaller.assetName || $0.name == "checksums.txt" }
+    }
+
     func asset(named name: String) throws -> URL {
         guard let url = assets.first(where: { $0.name == name })?.browser_download_url,
               url.scheme == "https", url.host == "github.com",
@@ -215,6 +221,10 @@ final class AppUpdater: ObservableObject {
                 lastChecked = Date()
                 guard !release.draft, !release.prerelease, GitHubRelease.isNewer(release.tag_name, than: installedVersion) else {
                     status = "RexNotch is up to date (\(installedVersion))."
+                    return
+                }
+                if release.isAwaitingAssets {
+                    status = "RexNotch \(release.tag_name) is still being published. Try again in a few minutes."
                     return
                 }
                 let archiveURL = try release.asset(named: ReleaseInstaller.assetName)
